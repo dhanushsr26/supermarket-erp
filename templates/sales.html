@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h3>Sales & Billing Records</h3>
+
+<!-- Summary Cards -->
+<div class="row mt-4 mb-4">
+    <div class="col-md-3">
+        <div class="card p-3 shadow bg-primary text-white">
+            <h6>Total Bills</h6>
+            <h4>{{ summary.total_bills or 0 }}</h4>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 shadow bg-success text-white">
+            <h6>Total Revenue</h6>
+            <h4>Rs.  {{ "%.2f"|format(summary.total_revenue or 0) }}</h4>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 shadow bg-info text-white">
+            <h6>Today's Sales</h6>
+            <h4>Rs.  {{ "%.2f"|format(today_summary.today_revenue or 0) }}</h4>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 shadow bg-warning text-dark">
+            <h6>Avg Bill Amount</h6>
+            <h4>Rs.  {{ "%.2f"|format(summary.avg_bill or 0) }}</h4>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Section -->
+<div class="card p-3 mb-4">
+    <form method="GET" action="/sales">
+        <div class="row">
+            <div class="col-md-3">
+                <label>From Date</label>
+                <input type="date" name="date_from" class="form-control" value="{{ request.args.get('date_from', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label>To Date</label>
+                <input type="date" name="date_to" class="form-control" value="{{ request.args.get('date_to', '') }}">
+            </div>
+            <div class="col-md-3">
+                <label>Customer</label>
+                <input type="text" name="customer" class="form-control" placeholder="Search customer..." value="{{ request.args.get('customer', '') }}">
+            </div>
+            <div class="col-md-3 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="/sales" class="btn btn-secondary ms-2">Clear</a>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="row">
+    <!-- Bills Table -->
+    <div class="col-md-8">
+        <div class="card p-3">
+            <h5>Bill Records</h5>
+            <table class="table table-bordered table-hover">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Bill ID</th>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Employee</th>
+                        <th>Amount (Rs. )</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bill in bills %}
+                    <tr>
+                        <td>{{ bill.bill_id }}</td>
+                        <td>{{ bill.bill_date.strftime('%Y-%m-%d %H:%M') if bill.bill_date else '-' }}</td>
+                        <td>{{ bill.customer_name or 'Walk-In' }}</td>
+                        <td>{{ bill.employee_name or '-' }}</td>
+                        <td>Rs.  {{ "%.2f"|format(bill.total_amount or 0) }}</td>
+                        <td>
+                            <button class="btn btn-sm btn-info" onclick="viewBillItems({{ bill.bill_id }})">View Items</button>
+                            {% if is_admin() %}
+                            <form method="POST" action="/delete_bill" style="display:inline;" onsubmit="return confirm('Are you sure you want to delete this bill? This will restore the stock.');">
+                                <input type="hidden" name="bill_id" value="{{ bill.bill_id }}">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Top Products -->
+    <div class="col-md-4">
+        <div class="card p-3">
+            <h5>Top Selling Products</h5>
+            <table class="table table-bordered table-sm">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Product</th>
+                        <th>Sold</th>
+                        <th>Revenue (Rs. )</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in product_sales %}
+                    <tr>
+                        <td>{{ product.product_name }}</td>
+                        <td>{{ product.total_sold }}</td>
+                        <td>Rs.  {{ "%.2f"|format(product.total_revenue or 0) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Bill Items Modal -->
+<div class="modal fade" id="billItemsModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Bill Items</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Qty</th>
+                            <th>Price (Rs. )</th>
+                            <th>Subtotal (Rs. )</th>
+                        </tr>
+                    </thead>
+                    <tbody id="billItemsBody">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function viewBillItems(billId) {
+    fetch(`/get_bill_items/${billId}`)
+        .then(res => res.json())
+        .then(data => {
+            const tbody = document.getElementById('billItemsBody');
+            tbody.innerHTML = '';
+            
+            if (data.items && data.items.length > 0) {
+                data.items.forEach(item => {
+                    const subtotal = (item.quantity * item.price).toFixed(2);
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${item.product_name}</td>
+                            <td>${item.quantity}</td>
+                            <td>Rs.  ${parseFloat(item.price).toFixed(2)}</td>
+                            <td>Rs.  ${subtotal}</td>
+                        </tr>
+                    `;
+                });
+            } else {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center">No items found</td></tr>';
+            }
+            
+            const modal = new bootstrap.Modal(document.getElementById('billItemsModal'));
+            modal.show();
+        });
+}
+</script>
+
+{% endblock %}

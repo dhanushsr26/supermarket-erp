@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h3>New Bill - Enter Customer & Product Details</h3>
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      {{ messages[0] }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- SINGLE FORM (IMPORTANT) -->
+<form method="POST" action="/generate_bill">
+
+<div class="card p-3 mb-4">
+
+<div class="row mb-3">
+
+    <!-- Customer -->
+    <div class="col-md-3">
+        <label>Customer</label>
+        <input list="customers" id="customer" name="customer" class="form-control" placeholder="Search Customer">
+
+        <datalist id="customers">
+            {% for c in customers %}
+            <option value="{{c.customer_id}} - {{c.name}}">
+            {% endfor %}
+        </datalist>
+    </div>
+
+    <!-- Employee -->
+    <div class="col-md-3">
+        <label>Employee ID</label>
+        <input value="{{session['user']['user_id']}}" class="form-control" readonly>
+    </div>
+
+    <!-- Product -->
+    <div class="col-md-3">
+        <label>Product</label>
+        <input list="products" id="product" class="form-control" placeholder="Search Product" onchange="fetchProductPrice()">
+
+        <datalist id="products">
+            {% for p in products %}
+            <option value="{{p.product_id}} - {{p.name}}" data-price="{{p.price}}" data-stock="{{p.stock_quantity}}">
+            {% endfor %}
+        </datalist>
+    </div>
+
+    <!-- Quantity -->
+    <div class="col-md-2">
+        <label>Quantity</label>
+        <input type="number" id="qty" class="form-control" min="1">
+    </div>
+
+    <!-- Add Button -->
+    <div class="col-md-1 d-flex align-items-end">
+        <button type="button" onclick="addToCart()" class="btn btn-success">+</button>
+    </div>
+
+</div>
+
+<!-- Product Info Display -->
+<div class="row">
+    <div class="col-md-3">
+        <small class="text-muted">Price: Rs.  <span id="display_price">-</span></small>
+    </div>
+    <div class="col-md-3">
+        <small class="text-muted">Stock: <span id="display_stock">-</span></small>
+    </div>
+</div>
+
+</div>
+
+<!-- CART -->
+<div class="card p-3 mb-3">
+
+<h5>Shopping Cart</h5>
+
+<table class="table table-bordered" id="cartTable">
+<tr class="table-dark">
+<th>Product ID</th>
+<th>Name</th>
+<th>Qty</th>
+<th>Price (Rs. )</th>
+<th>Subtotal (Rs. )</th>
+<th>Action</th>
+</tr>
+</table>
+
+</div>
+
+<!-- HIDDEN FIELDS -->
+<input type="hidden" name="cart_data" id="cart_data">
+<input type="hidden" name="total_amount" id="total_amount">
+<input type="hidden" name="payment_method" id="payment_method">
+
+<!-- TOTAL + PAYMENT -->
+<div class="d-flex justify-content-between align-items-center mt-3">
+
+    <h4>Total: Rs.  <span id="total">0.00</span></h4>
+
+    <div class="d-flex align-items-center gap-2">
+
+        <select id="payment" class="form-control" style="width:120px;">
+            <option>Cash</option>
+            <option>Card</option>
+            <option>UPI</option>
+        </select>
+
+        <button type="submit" onclick="prepareBill()" class="btn btn-primary">
+            Generate Bill
+        </button>
+
+        <button type="button" onclick="clearCart()" class="btn btn-danger">
+            Clear Cart
+        </button>
+
+    </div>
+
+</div>
+
+</form>
+
+<!-- SCRIPTS -->
+
+<script>
+let cart = [];
+let total = 0;
+let currentProductPrice = 0;
+let currentProductStock = 0;
+
+function fetchProductPrice(){
+    let productInput = document.getElementById("product").value;
+    if(!productInput) return;
+
+    let parts = productInput.split(" - ");
+    let productId = parts[0];
+
+    if(!productId) return;
+
+    fetch(`/get_product_price/${productId}`)
+        .then(res => res.json())
+        .then(data => {
+            if(data && data.price) {
+                currentProductPrice = parseFloat(data.price);
+                currentProductStock = parseInt(data.stock_quantity);
+                document.getElementById("display_price").innerText = currentProductPrice.toFixed(2);
+                document.getElementById("display_stock").innerText = currentProductStock;
+            }
+        });
+}
+
+function addToCart(){
+
+    let productInput = document.getElementById("product").value;
+    let qty = parseInt(document.getElementById("qty").value);
+
+    if(!productInput || !qty){
+        alert("Enter product and quantity");
+        return;
+    }
+
+    let parts = productInput.split(" - ");
+    let id = parts[0];
+    let name = parts[1];
+
+    if(!currentProductPrice) {
+        alert("Please select a valid product");
+        return;
+    }
+
+    if(qty > currentProductStock) {
+        alert("Not enough stock available! Available: " + currentProductStock);
+        return;
+    }
+
+    let price = currentProductPrice;
+    let subtotal = price * qty;
+
+    // Check if product already in cart
+    let existingItem = cart.find(item => item.id === id);
+    if(existingItem) {
+        existingItem.qty += qty;
+        existingItem.subtotal = existingItem.qty * existingItem.price;
+    } else {
+        cart.push({id, name, qty, price, subtotal});
+    }
+
+    updateTable();
+
+    // Clear inputs
+    document.getElementById("product").value = "";
+    document.getElementById("qty").value = "";
+    document.getElementById("display_price").innerText = "-";
+    document.getElementById("display_stock").innerText = "-";
+    currentProductPrice = 0;
+    currentProductStock = 0;
+}
+
+function removeFromCart(index) {
+    cart.splice(index, 1);
+    updateTable();
+}
+
+function updateTable(){
+
+    let table = document.getElementById("cartTable");
+
+    table.innerHTML = `
+    <tr class="table-dark">
+    <th>Product ID</th>
+    <th>Name</th>
+    <th>Qty</th>
+    <th>Price (Rs. )</th>
+    <th>Subtotal (Rs. )</th>
+    <th>Action</th>
+    </tr>`;
+
+    total = 0;
+
+    cart.forEach((item, index) => {
+        total += item.subtotal;
+        table.innerHTML += `
+        <tr>
+        <td>${item.id}</td>
+        <td>${item.name}</td>
+        <td>${item.qty}</td>
+        <td>${item.price.toFixed(2)}</td>
+        <td>${item.subtotal.toFixed(2)}</td>
+        <td><button type="button" class="btn btn-sm btn-danger" onclick="removeFromCart(${index})">Remove</button></td>
+        </tr>`;
+    });
+
+    document.getElementById("total").innerText = total.toFixed(2);
+}
+
+function clearCart(){
+    cart = [];
+    total = 0;
+    updateTable();
+}
+
+function prepareBill(){
+    if(cart.length === 0) {
+        alert("Cart is empty!");
+        event.preventDefault();
+        return;
+    }
+    document.getElementById("cart_data").value = JSON.stringify(cart);
+    document.getElementById("total_amount").value = total.toFixed(2);
+    document.getElementById("payment_method").value =
+        document.getElementById("payment").value;
+}
+
+// Auto-hide alert after 3 seconds
+setTimeout(() => {
+    let alert = document.querySelector('.alert');
+    if(alert){
+        alert.style.display = 'none';
+    }
+}, 3000);
+</script>
+
+{% endblock %}

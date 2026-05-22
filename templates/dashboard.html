@@ -1,0 +1,133 @@
+{% extends 'base.html' %}
+
+{% block content %}
+
+<h3>Dashboard</h3>
+
+<div class="row mt-4">
+
+    <div class="col-md-3">
+        <div class="card p-3 shadow">
+            <h6>Products</h6>
+            <p class="text-muted">Total: {{ product_count }}</p>
+            <a href="/products" class="btn btn-primary btn-sm">Open</a>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3 shadow">
+            <h6>Billing</h6>
+            <p class="text-muted">Create New Bill</p>
+            <a href="/billing" class="btn btn-success btn-sm">Open</a>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3 shadow">
+            <h6>Employees</h6>
+            <p class="text-muted">Total: {{ employee_count }}</p>
+            <a href="/employees" class="btn btn-info btn-sm text-white">Open</a>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card p-3 shadow">
+            <h6>Customers</h6>
+            <p class="text-muted">Total: {{ customer_count }}</p>
+            <a href="/customers" class="btn btn-warning btn-sm">Open</a>
+        </div>
+    </div>
+
+</div>
+
+<div class="row mt-4">
+
+    <div class="col-md-4">
+        <div class="card p-3 shadow">
+            <h6>Sales Records</h6>
+            <p class="text-muted">View All Bills</p>
+            <a href="/sales" class="btn btn-secondary btn-sm">Open</a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3 shadow">
+            <h6>Inventory</h6>
+            <p class="text-muted">Stock & Logs</p>
+            <a href="/inventory" class="btn btn-dark btn-sm">Open</a>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card p-3 shadow {% if low_stock_count > 0 %}border-danger{% endif %}">
+            <h6>Low Stock Alert</h6>
+            <p class="{% if low_stock_count > 0 %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                {% if low_stock_count > 0 %}{{ low_stock_count }} items low!{% else %}All stock OK{% endif %}
+            </p>
+            <a href="/inventory" class="btn btn-outline-danger btn-sm">View</a>
+        </div>
+    </div>
+
+</div>
+
+<!-- Today's Summary -->
+<div class="row mt-4">
+    <div class="col-md-12">
+        <div class="card p-3 shadow bg-light">
+            <h5>Today's Summary</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Bills Generated:</strong> {{ today_bills }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p class="mb-1"><strong>Total Sales:</strong> Rs.  {{ "%.2f"|format(today_sales) }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-5">
+    <h4>Last 7 Days — Daily Sales</h4>
+    {% if sales %}
+    <canvas id="salesChart"></canvas>
+    {% else %}
+    <p class="text-muted">No sales data in the last 7 days.</p>
+    {% endif %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+{% if sales %}
+new Chart(document.getElementById('salesChart'), {
+    type: 'line',
+    data: {
+        labels: {{ labels | tojson }},
+        datasets: [{
+            label: 'Daily Sales (Rs )',
+            data: {{ sales | tojson }},
+            backgroundColor: 'rgba(106, 90, 205, 0.50)',
+            borderColor: '#1e3c72',
+            borderWidth: 1,
+            borderRadius: 5,
+            tension : 0.4,
+            fill :true
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { display: false }
+        },
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: { callback: v => 'Rs' + v }
+            }
+        }
+    }
+});
+{% endif %}
+</script>
+
+{% endblock %}

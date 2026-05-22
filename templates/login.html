@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ERP Login</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        body {
+            height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        .login-card {
+            width: 380px;
+            padding: 30px;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .login-card h3 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .btn-primary {
+            border-radius: 8px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="login-card">
+
+    <h3>🛒 Supermarket ERP System</h3>
+
+    {% if error %}
+    <div class="alert alert-danger">{{ error }}</div>
+    {% endif %}
+
+    <form method="POST">
+
+        <div class="mb-3">
+            <label>Username</label>
+            <input type="text" name="username" class="form-control" required>
+        </div>
+
+        <div class="mb-3">
+            <label>Password</label>
+            <input type="password" name="password" class="form-control" required>
+        </div>
+
+        <button class="btn btn-primary w-100">Login</button>
+
+    </form>
+
+    <hr class="my-4">
+
+    <div class="text-center text-muted">
+        <small>Default Login:</small><br>
+        <small><strong>admin</strong> / <strong>password</strong> (Full Access)</small><br>
+        <small><strong>manager</strong> / <strong>manager123</strong> (No Sales Access)</small><br>
+        <small><strong>dhanush</strong> / <strong>dhanush123</strong> (Cashier - Limited Access)</small>
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h3>Inventory Management</h3>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      {{ messages[0] }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endif %}
+{% endwith %}
+
+<!-- Summary Cards -->
+<div class="row mt-4 mb-4">
+    <div class="col-md-3">
+        <div class="card p-3 shadow bg-primary text-white">
+            <h6>Total Products</h6>
+            <h4>{{ stock_summary.total_products or 0 }}</h4>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 shadow bg-success text-white">
+            <h6>Total Stock</h6>
+            <h4>{{ stock_summary.total_stock or 0 }}</h4>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 shadow bg-info text-white">
+            <h6>Avg Stock/Item</h6>
+            <h4>{{ "%.1f"|format(stock_summary.avg_stock or 0) }}</h4>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card p-3 shadow {% if stock_summary.low_stock_count > 0 %}bg-danger{% else %}bg-success{% endif %} text-white">
+            <h6>Low Stock Items</h6>
+            <h4>{{ stock_summary.low_stock_count or 0 }}</h4>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Low Stock Alert -->
+    <div class="col-md-6">
+        <div class="card p-3 mb-4">
+            <h5 class="text-danger">⚠️ Low Stock Alert (Less than 10)</h5>
+            {% if low_stock %}
+            <table class="table table-bordered table-hover">
+                <thead class="table-danger">
+                    <tr>
+                        <th>ID</th>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Stock</th>
+                        <th>Price (Rs. )</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in low_stock %}
+                    <tr class="table-warning">
+                        <td>{{ item.product_id }}</td>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.category }}</td>
+                        <td><span class="badge bg-danger">{{ item.stock_quantity }}</span></td>
+                        <td>Rs.  {{ item.price }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="alert alert-success">No low stock items!</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Stock Update Form -->
+    <div class="col-md-6">
+        <div class="card p-3 mb-4">
+            <h5>Update Stock</h5>
+            <form method="POST" action="/update_stock">
+                <div class="row">
+                    <div class="col-md-6">
+                        <label>Product ID</label>
+                        <input type="number" name="product_id" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label>New Stock Quantity</label>
+                        <input type="number" name="new_stock" class="form-control" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary mt-3">Update Stock</button>
+            </form>
+        </div>
+
+        <!-- Category Summary -->
+        <div class="card p-3">
+            <h5>Stock by Category</h5>
+            <table class="table table-bordered table-sm">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Category</th>
+                        <th>Products</th>
+                        <th>Total Stock</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for cat in category_summary %}
+                    <tr>
+                        <td>{{ cat.category }}</td>
+                        <td>{{ cat.product_count }}</td>
+                        <td>{{ cat.total_stock }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Inventory Log -->
+<div class="card p-3">
+    <h5>Inventory Log (Last 100 Transactions)</h5>
+    <table class="table table-bordered table-hover table-sm">
+        <thead class="table-dark">
+            <tr>
+                <th>Log ID</th>
+                <th>Product</th>
+                <th>Change Type</th>
+                <th>Quantity</th>
+                <th>Date & Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in inventory_logs %}
+            <tr>
+                <td>{{ log.log_id }}</td>
+                <td>{{ log.product_name }}</td>
+                <td>
+                    {% if log.change_type == 'SALE' %}
+                        <span class="badge bg-danger">{{ log.change_type }}</span>
+                    {% else %}
+                        <span class="badge bg-info">{{ log.change_type }}</span>
+                    {% endif %}
+                </td>
+                <td>{{ log.quantity_changed }}</td>
+                <td>{{ log.log_date.strftime('%Y-%m-%d %H:%M') if log.log_date else '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+// Auto-hide alert after 3 seconds
+setTimeout(() => {
+    let alert = document.querySelector('.alert');
+    if(alert){
+        alert.style.display = 'none';
+    }
+}, 3000);
+</script>
+
+{% endblock %}

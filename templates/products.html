@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<h3>Product Details</h3>
+
+{% with messages = get_flashed_messages() %}
+  {% if messages %}
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+      {{ messages[0] }}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+  {% endif %}
+{% endwith %}
+
+<form method="POST">
+
+<div class="card p-3 mb-4">
+
+<div class="row mb-2">
+<div class="col-md-4">
+<label>Product ID</label>
+<input id="product_id" name="product_id" class="form-control" onkeyup="fetchProduct()">
+</div>
+
+<div class="col-md-4">
+<label>Name</label>
+<input id="name" name="name" class="form-control">
+</div>
+
+<div class="col-md-4">
+<label>Category</label>
+<select id="category" name="category" class="form-control">
+    <option value="">Select Category</option>
+    <option>Groceries</option>
+    <option>Beverages</option>
+    <option>Snacks</option>
+    <option>Dairy</option>
+    <option>Grains</option>
+    <option>Essentials</option>
+    <option>Oils</option>
+    <option>Spices</option>
+</select>
+
+<input id="new_category" class="form-control mt-2" placeholder="Or enter new category">
+</div>
+</div>
+
+<div class="row">
+<div class="col-md-3">
+<label>Price (Rs. )</label>
+<input id="price" name="price" type="number" step="0.01" class="form-control">
+</div>
+
+<div class="col-md-3">
+<label>Stock</label>
+<input id="stock" name="stock" type="number" class="form-control">
+</div>
+
+<div class="col-md-3">
+<label>Supplier ID</label>
+<input id="supplier_id" name="supplier_id" type="number" class="form-control">
+</div>
+</div>
+
+</div>
+
+<div class="mb-3">
+<button formaction="/add_product" class="btn btn-success">Add</button>
+<button formaction="/update_product" class="btn btn-warning">Update</button>
+<button formaction="/delete_product" class="btn btn-danger">Delete</button>
+<button type="reset" class="btn btn-secondary" onclick="clearForm()">Clear</button>
+</div>
+
+<div class="row mb-3">
+<div class="col-md-4">
+<input type="text" name="search" class="form-control" placeholder="Search by name..." value="{{ request.args.get('search', '') }}">
+</div>
+<div class="col-md-2">
+<button type="submit" formaction="/products" formmethod="GET" class="btn btn-primary">Search</button>
+</div>
+</div>
+
+<table class="table table-bordered table-hover">
+<thead class="table-dark">
+<tr>
+<th>ID</th><th>Name</th><th>Category</th><th>Price (Rs. )</th><th>Stock</th><th>Supplier</th>
+</tr>
+</thead>
+{% for p in products %}
+<tr onclick="fillForm('{{p.product_id}}','{{p.name}}','{{p.category}}','{{p.price}}','{{p.stock_quantity}}','{{p.supplier_id}}')">
+<td>{{p.product_id}}</td>
+<td>{{p.name}}</td>
+<td>{{p.category}}</td>
+<td>Rs.  {{p.price}}</td>
+<td>{{p.stock_quantity}}</td>
+<td>{{p.supplier_id}}</td>
+</tr>
+{% endfor %}
+</table>
+
+</form>
+
+<script>
+function fillForm(id, name, category, price, stock, supplier){
+document.getElementById("product_id").value = id;
+document.getElementById("name").value = name;
+document.getElementById("category").value = category;
+document.getElementById("price").value = price;
+document.getElementById("stock").value = stock;
+document.getElementById("supplier_id").value = supplier;
+}
+
+function clearForm(){
+document.getElementById("product_id").value = "";
+document.getElementById("name").value = "";
+document.getElementById("category").value = "";
+document.getElementById("price").value = "";
+document.getElementById("stock").value = "";
+document.getElementById("supplier_id").value = "";
+document.getElementById("new_category").value = "";
+}
+
+function fetchProduct(){
+let id = document.getElementById("product_id").value;
+if(id === "") return;
+
+fetch(`/get_product/${id}`)
+.then(res => res.json())
+.then(data => {
+if(!data || Object.keys(data).length === 0) return;
+
+document.getElementById("name").value = data.name || "";
+document.getElementById("category").value = data.category || "";
+document.getElementById("price").value = data.price || "";
+document.getElementById("stock").value = data.stock_quantity || "";
+document.getElementById("supplier_id").value = data.supplier_id || "";
+});
+}
+
+document.getElementById("new_category").addEventListener("input", function(){
+document.getElementById("category").value = this.value;
+});
+
+// Auto-hide alert after 3 seconds
+setTimeout(() => {
+    let alert = document.querySelector('.alert');
+    if(alert){
+        alert.style.display = 'none';
+    }
+}, 3000);
+</script>
+
+{% endblock %}

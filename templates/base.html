@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ERP System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { margin:0; background:#f4f6f9; font-family:'Segoe UI'; }
+        .topbar { background:#1e3c72; color:white; padding:12px 20px; }
+        .nav-link { color:white !important; margin-right:15px; text-decoration: none; }
+        .nav-link:hover { color:#ffc107 !important; }
+        .content { padding:25px; }
+        tr:hover { background:#f1f1f1; cursor:pointer; }
+        .card { border-radius: 10px; }
+        .btn { border-radius: 6px; }
+    </style>
+</head>
+<body>
+
+<div class="topbar d-flex justify-content-between align-items-center">
+    <div>
+        <!-- Dashboard - All roles -->
+        <a href="/dashboard" class="nav-link d-inline">📊 Dashboard</a>
+
+        <!-- Products - All roles -->
+        <a href="/products" class="nav-link d-inline">🛒 Products</a>
+
+        <!-- Billing - All roles -->
+        <a href="/billing" class="nav-link d-inline">💳 Billing</a>
+
+        <!-- Customers - All roles -->
+        <a href="/customers" class="nav-link d-inline">👥 Customers</a>
+
+        <!-- Employees - Admin and Manager only -->
+        {% if is_admin() or is_manager() %}
+        <a href="/employees" class="nav-link d-inline">👤 Employees</a>
+        {% endif %}
+
+        <!-- Inventory - Admin and Manager only -->
+        {% if is_admin() or is_manager() %}
+        <a href="/inventory" class="nav-link d-inline">📦 Inventory</a>
+        {% endif %}
+
+        <!-- Sales - Admin only -->
+        {% if is_admin() %}
+        <a href="/sales" class="nav-link d-inline">📈 Sales</a>
+        {% endif %}
+    </div>
+    <div class="d-flex align-items-center">
+        <span class="me-3">{{ session['user']['username'] }} ({{ session['user']['role'] }})</span>
+        <a href="/logout" class="btn btn-danger btn-sm">Logout</a>
+    </div>
+</div>
+
+<div class="content">
+    {% block content %}{% endblock %}
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
